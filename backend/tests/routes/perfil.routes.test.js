@@ -111,4 +111,30 @@ describe('PUT /api/perfil', () => {
 
         expect(res.status).toBe(400);
     });
+
+    test('remove a foto de perfil e volta para o ícone padrão', async () => {
+        usuarios.atualizar(verificarToken(token), { fotoPerfil: '/uploads/perfis/nao-existe.png' });
+
+        const res = await request(app)
+            .put('/api/perfil')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ removerFoto: 'true' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.perfil.fotoPerfil).toBe('');
+    });
+
+    test('envia a foto nova junto com removerFoto: a nova vence', async () => {
+        const res = await request(app)
+            .put('/api/perfil')
+            .set('Authorization', `Bearer ${token}`)
+            .field('removerFoto', 'true')
+            .attach('foto', Buffer.from([0x89, 0x50, 0x4e, 0x47]), { filename: 'nova.png', contentType: 'image/png' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.perfil.fotoPerfil).toMatch(/^\/uploads\/perfis\/.+\.png$/);
+
+        // limpa o arquivo criado pelo teste
+        require('fs').unlinkSync(require('path').join(__dirname, '../../..', res.body.perfil.fotoPerfil));
+    });
 });

@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modal = new bootstrap.Modal(modalElemento);
 
     if (!token) {
-        alert('Faça login para acessar seu perfil.');
+        // sem login: o menu-recursos.js já manda para a página de login
         return;
     }
 
@@ -28,6 +28,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 2000);
     }
 
+    const botaoRemover = document.getElementById('remover-foto');
+    let removerFoto = false; // vira true quando a pessoa clica em "Remover foto"
+
     // Exibir foto
     function exibirFoto(caminho) {
         if (caminho) {
@@ -35,16 +38,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             imagem.hidden = false;
             iconeFoto.hidden = true;
         } else {
+            imagem.removeAttribute('src');
             imagem.hidden = true;
             iconeFoto.hidden = false;
         }
+        botaoRemover.hidden = !caminho; // só dá para remover se tiver foto
     }
+
+    // Remover foto: volta ao ícone padrão (só é salvo ao clicar em Salvar)
+    botaoRemover.addEventListener('click', () => {
+        removerFoto = true;
+        campoFoto.value = '';
+        exibirFoto('');
+    });
 
     // Pré-visualização da foto
     campoFoto.addEventListener('change', () => {
         const arquivo = campoFoto.files[0];
 
         if (!arquivo) return;
+        removerFoto = false;
 
         if (!arquivo.type.startsWith('image/')) {
             mostrarMensagem('Arquivo inválido', 'Selecione uma imagem.');
@@ -107,6 +120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         event.preventDefault();
 
         const dados = new FormData(form);
+        if (removerFoto && !campoFoto.files.length) dados.append('removerFoto', 'true');
 
         try {
             const res = await fetch('/api/perfil', {

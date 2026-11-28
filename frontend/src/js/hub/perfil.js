@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const token = sessionStorage.getItem('token');
 
     if (!token) {
-        alert('Faça login para acessar seu perfil.');
+        // sem login: o menu-recursos.js já manda para a página de login
         return;
     }
 

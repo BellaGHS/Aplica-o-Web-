@@ -12,14 +12,14 @@
     <link rel="stylesheet" href="/frontend/src/css/hub_css/editar-projeto.css?v=4">
 </head>
  
-<body class="pagina-editar-projeto">
+<body class="pagina-editar-projeto" data-somente="projeto">
     <div class="layout">
  
         <aside class="sidebar">
             <img class="logo" src="/frontend/src/img/logo-amplia+.png" alt="Amplia +" />
 
             <nav>
-                <a href="/frontend/src/html/hub_digital/maquinas/inicio-hub"><i class="bi bi-house-door-fill"></i> Início</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/inicio-hub/"><i class="bi bi-house-door-fill"></i> Início</a>
                 <a href="/frontend/src/html/hub_digital/maquinas/conexoes-maquina/"><i class="bi bi-globe2"></i> Conexões</a>
                 <a href="/frontend/src/html/hub_digital/maquinas/minhas-maquinas/" id="menu-recursos"><i class="bi bi-printer-fill"></i>
                     <span>Minhas máquinas</span>
@@ -118,12 +118,12 @@
                     <div class="coluna-maquina">
                         <div class="grupo-campo">
                             <label for="cidade">Cidade</label>
-                            <input type="text" id="cidade" name="cidade">
+                            <input type="text" id="cidade" name="cidade" placeholder="Ex.: Santos">
                         </div>
  
                         <div class="grupo-campo">
                             <label for="estado">Estado</label>
-                            <input type="text" id="estado" name="estado">
+                            <input type="text" id="estado" name="estado" placeholder="Ex.: SP">
                         </div>
  
                         <div class="grupo-campo">

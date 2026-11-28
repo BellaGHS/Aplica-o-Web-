@@ -22,16 +22,16 @@
             <img class="logo" src="/frontend/src/img/logo-amplia+.png" alt="Amplia +" />
 
             <nav>
-                <a href="../inicio-hub/" class="ativo"><i class="bi bi-house-door-fill"></i> Início</a>
-                <a href="../conexoes-maquina/"><i class="bi bi-globe2"></i> Conexões</a>
-                <a href="../minhas-maquinas/" id="menu-recursos"><i class="bi bi-printer-fill"></i>
+                <a href="/frontend/src/html/hub_digital/maquinas/inicio-hub/" class="ativo"><i class="bi bi-house-door-fill"></i> Início</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/conexoes-maquina/"><i class="bi bi-globe2"></i> Conexões</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/minhas-maquinas/" id="menu-recursos"><i class="bi bi-printer-fill"></i>
                     <span>Minhas máquinas</span>
                 </a>
-                <a href="../menssagens/"><i class="bi bi-chat-left-text-fill"></i> Mensagem</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/menssagens/"><i class="bi bi-chat-left-text-fill"></i> Mensagem</a>
             </nav>
 
             <div class="rodape-menu">
-                <a href="../configuracoes/"><i class="bi bi-gear-fill"></i> Configurações</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/configuracoes/"><i class="bi bi-gear-fill"></i> Configurações</a>
                 <a href="../../../site/index.html"><i class="bi bi-box-arrow-left"></i> Sair</a>
             </div>
         </aside>
@@ -42,13 +42,13 @@
                 
                 <div class="topbar-acoes">
                     <a href="#" aria-label="Notificações"><i class="bi bi-bell-fill"></i></a>
-                    <a href="../perfil-maquina/" aria-label="Meu perfil"><i class="bi bi-person-circle"></i></a>
+                    <a href="/frontend/src/html/hub_digital/maquinas/perfil-maquina/" aria-label="Meu perfil"><i class="bi bi-person-circle"></i></a>
                 </div>
             </div>
 
             <div class="cabecalho">
-                <h1>Encontre o projeto ideal</h1>
-                <p>Conecte-se com pessoas, empresas e laboratórios que precisam do que você possui.</p>
+                <h1 id="titulo-inicio">Encontre o projeto ideal</h1>
+                <p id="subtitulo-inicio">Conecte-se com pessoas, empresas e laboratórios que precisam do que você possui.</p>
             </div>
 
             <section class="painel">
@@ -57,30 +57,42 @@
                         <i class="bi bi-search"></i>
                         <input id="filtro-texto" type="text" placeholder="O que você está procurando?">
                     </label>
-                    <button class="btn-filtros" type="button">
+                    <button class="btn-filtros" type="button" id="btn-filtros" aria-expanded="false" aria-controls="painel-filtros">
                         <i class="bi bi-sliders"></i> Filtros
                     </button>
+                </div>
+
+                <div class="filtros-inicio" id="painel-filtros" hidden>
+                    <label for="filtro-raio">Distância máxima</label>
+                    <select id="filtro-raio" class="form-select form-select-sm">
+                        <option value="">Qualquer distância</option>
+                        <option value="10">Até 10 km</option>
+                        <option value="25">Até 25 km</option>
+                        <option value="50">Até 50 km</option>
+                        <option value="100">Até 100 km</option>
+                        <option value="300">Até 300 km</option>
+                    </select>
+                </div>
+
+                <p class="aviso-localizacao" id="aviso-localizacao" hidden>
+                    <i class="bi bi-info-circle-fill"></i>
+                    Informe sua cidade no formato <strong>Cidade - UF</strong> no
+                    <a href="/frontend/src/html/hub_digital/maquinas/editar-perfil/">seu perfil</a> para ver a distância até cada resultado.
+                </p>
+
+                <h2 class="resultados-titulo">Resultados <span id="contador">(0)</span></h2>
+                <!-- os cards são criados pelo js/hub/inicio-hub.js com os dados da API -->
+                <div class="lista-resultados" id="lista-resultados" aria-live="polite">
+                    <p>Carregando...</p>
                 </div>
 
             </section>
         </main>
     </div>
 
-    <script>
-        const campo = document.getElementById('filtro-texto');
-        const contador = document.getElementById('contador');
-        campo.addEventListener('input', () => {
-            const termo = campo.value.toLowerCase();
-            const cards = document.querySelectorAll('.card-projeto');
-            let visiveis = 0;
-            cards.forEach(card => {
-                const mostrar = card.textContent.toLowerCase().includes(termo);
-                card.style.display = mostrar ? '' : 'none';
-                if (mostrar) visiveis++;
-            });
-            contador.textContent = `(${visiveis})`;
-        });
-    </script>
+    <script src="/frontend/src/js/hub/api.js"></script>
+    <script src="/frontend/src/js/hub/menu-recursos.js"></script>
+    <script src="/frontend/src/js/hub/inicio-hub.js"></script>
     <script src="../../../../../src/js/vlibras/vlibras.js"></script>
     <script src="../../../../js/hub/inverter-cores.js"></script>
 </body>

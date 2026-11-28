@@ -20,7 +20,9 @@ function verificarToken(token) {
     if (esperada.length !== recebida.length || !crypto.timingSafeEqual(esperada, recebida)) return null;
     try {
         const { sub, exp } = JSON.parse(Buffer.from(dados, 'base64url').toString());
-        return Number.isInteger(sub) && exp > Date.now() ? sub : null;
+        // id pode ser texto (UUID do Neo4j) ou número (repositório em memória dos testes)
+        const idValido = (typeof sub === 'string' && sub.length > 0) || Number.isInteger(sub);
+        return idValido && exp > Date.now() ? sub : null;
     } catch {
         return null;
     }

@@ -12,13 +12,13 @@
     <link rel="stylesheet" href="/frontend/src/css/hub_css/configuracoes.css">
 </head>
 
-<body>
+<body data-somente="projeto">
     <div class="layout">
         <aside class="sidebar">
             <img class="logo" src="/frontend/src/img/logo-amplia+.png" alt="Amplia +" />
 
             <nav>
-                <a href="/frontend/src/html/hub_digital/maquinas/inicio-hub"><i class="bi bi-house-door-fill"></i> Início</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/inicio-hub/"><i class="bi bi-house-door-fill"></i> Início</a>
                 <a href="/frontend/src/html/hub_digital/maquinas/conexoes-maquina/"><i class="bi bi-globe2"></i> Conexões</a>
                 <a href="/frontend/src/html/hub_digital/maquinas/minhas-maquinas/" id="menu-recursos"><i class="bi bi-printer-fill"></i>
                     <span>Meus projetos</span>
@@ -43,20 +43,21 @@
             <section class="page-panel">
                 <div class="page-header">
                     <h1>Meus projetos</h1>
-                    <a href="../cadastrar-projeto/index.html">
+                    <a href="/frontend/src/html/hub_digital/projeto/cadastrar-projeto/">
                         <button class="btn-cadastrar" type="button">+ Cadastrar projeto</button>
                     </a>
                 </div>
 
                 <div class="tabs" aria-label="Filtros de projeto">
-                    <button class="tab active" type="button">Todos <span>(0)</span></button>
-                    <button class="tab" type="button">Em andamento <span>(0)</span></button>
-                    <button class="tab" type="button">Concluído <span>(0)</span></button>
-                    <button class="tab" type="button">Paralisado <span>(0)</span></button>
+                    <button class="tab active" type="button" data-status="">Todos <span>(0)</span></button>
+                    <button class="tab" type="button" data-status="em_andamento">Em andamento <span>(0)</span></button>
+                    <button class="tab" type="button" data-status="concluido">Concluído <span>(0)</span></button>
+                    <button class="tab" type="button" data-status="paralisado">Paralisado <span>(0)</span></button>
                 </div>
 
-                <div class="project-list empty-state" aria-live="polite">
-                    <p>Sem projetos no momento</p>
+                <!-- os projetos são criados pelo js/hub/meus-projetos.js com os dados da API -->
+                <div class="project-list empty-state" id="lista-projetos" aria-live="polite">
+                    <p>Carregando...</p>
                 </div>
             </section>
         </main>
@@ -76,26 +77,11 @@
         </section>
     </div>
 
-     <!-- Aqui é o javascript do pop-up, pra linkar tudo e fazer ele abrir qnd clicar -->
-    <script>
-        const fundo = document.getElementById("fundo-modal");
-
-        document.getElementById("abrir-modal").addEventListener("click", () => {
-            fundo.classList.add("aberto");
-        });
-
-        document.getElementById("cancelar").addEventListener("click", () => {
-            fundo.classList.remove("aberto");
-        });
-
-        document.getElementById("confirmar").addEventListener("click", () => {
-            // aqui é pra ligar pro botao realmente desativar, no beck-end
-            fundo.classList.remove("aberto");
-        });
-    </script>
-        <!-- O pop up ainda nao esta linkado pq nao tem botao de desativar na página  -->
+    <script src="/frontend/src/js/hub/api.js"></script>
+    <script src="/frontend/src/js/hub/meus-projetos.js"></script>
     <script src="../../../../../src/js/vlibras/vlibras.js"></script>
     <script src="../../../../js/hub/inverter-cores.js"></script>
+    <script src="/frontend/src/js/hub/menu-recursos.js"></script>
 </body>
 
 </html>

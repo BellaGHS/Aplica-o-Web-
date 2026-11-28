@@ -180,6 +180,57 @@ body {
 }
 .btn-detalhes:hover { color: #fff; opacity: 0.9; }
  
+/* ---------- Resultados (criados pelo js/hub/inicio-hub.js) ---------- */
+.filtros-inicio {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 0.8rem;
+    color: var(--azul-titulo);
+}
+.filtros-inicio select { max-width: 220px; }
+
+.aviso-localizacao {
+    margin: 12px 0 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #eef6fb;
+    color: var(--azul-titulo);
+    font-size: 0.8rem;
+}
+
+.lista-resultados { display: flex; flex-direction: column; gap: 10px; }
+
+.card-projeto {
+    display: flex;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 1px solid #e3e7eb;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.card-icone {
+    flex: 0 0 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #eef1f4;
+    color: var(--azul-titulo);
+    font-size: 1.8rem;
+    overflow: hidden;
+}
+.card-icone img { width: 100%; height: 100%; object-fit: cover; }
+
+.card-info { flex: 1; min-width: 0; }
+.card-info h3 { margin: 0 0 2px; font-size: 0.95rem; font-weight: 700; color: var(--azul-titulo); }
+.card-meta { margin: 0; font-size: 0.75rem; color: #53657a; }
+.card-meta .selo { margin: 0 0 0 6px; }
+.card-descricao { margin: 6px 0; font-size: 0.8rem; white-space: pre-line; }
+
 /* -Responsivo */
 @media (max-width: 768px) {
     .layout { flex-direction: column; }

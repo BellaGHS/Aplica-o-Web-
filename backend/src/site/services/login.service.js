@@ -16,7 +16,7 @@ async function login(dados = {}) {
         throw erro(400, 'Senha obrigatória');
     }
     const email = dados.email.trim().toLowerCase();
-    const usuario = usuarios.buscarPorEmail(email);
+    const usuario = await usuarios.buscarPorEmail(email);
 
     if (!usuario) {
         throw erro(401, 'E-mail ou senha incorretos');

@@ -1,14 +1,9 @@
 const { emailValido } = require('../../../../frontend/src/js/site/validacoes');
 const usuarios = require('../../shared/repositories/usuarios.repository');
 const { obterTipo } = require('../config/tipos.config');
-
-function erro(status, mensagem) {
-    const e = new Error (mensagem);
-    e.status = status;
-    return e;
-}
-
-const textoPreenchido = (v, min = 1) => typeof v === 'string' && v.trim().length >= min;
+const { erro, textoPreenchido } = require('../../shared/erros');
+const { resolverLocal } = require('../../shared/localizacao');
+const { apagarUpload } = require('../../shared/uploads');
 
 function montarPerfil(usuario) {
     const tipo = obterTipo(usuario.fornece);
@@ -43,14 +38,14 @@ function montarPerfil(usuario) {
     };
 }
 
-function obter(usuarioId) {
-    const usuario = usuarios.buscarPorId(usuarioId);
+async function obter(usuarioId) {
+    const usuario = await usuarios.buscarPorId(usuarioId);
     if (!usuario) throw erro(404, 'Usuário não encontrado');
     return montarPerfil(usuario);
 }
 
-function atualizar(usuarioId, dados, arquivo) {
-    const usuario = usuarios.buscarPorId(usuarioId);
+async function atualizar(usuarioId, dados, arquivo) {
+    const usuario = await usuarios.buscarPorId(usuarioId);
     if (!usuario) throw erro(404, 'Usuário não encontrado');
 
     if (dados === null || typeof dados !== 'object' || Array.isArray(dados)) {
@@ -67,8 +62,8 @@ function atualizar(usuarioId, dados, arquivo) {
     if (dados.email !== undefined) {
         if (!emailValido(dados.email ?? '')) throw erro(400, 'E-mail inválido');
         const email = dados.email.trim().toLowerCase();
-        const dono = usuarios.buscarPorEmail(email);
-        if (dono && dono.id !== usuarioId) throw erro(400, 'E-mail cadastrado');
+        const dono = await usuarios.buscarPorEmail(email);
+        if (dono && dono.id !== usuarioId) throw erro(409, 'E-mail já cadastrado');
         campos.email = email;
     }
 
@@ -77,11 +72,10 @@ function atualizar(usuarioId, dados, arquivo) {
         campos.telefone = dados.telefone.trim();
     }
 
+    // "Cidade - UF" (ex.: "Santos - SP") permite calcular a distância no início do hub.
     if (dados.localizacao !== undefined) {
-        if (typeof dados.localizacao !== 'string' || dados.localizacao.length > 120) {
-            throw erro(400, 'Localização inválida (máximo de 120 caracteres)');
-        }
-        campos.localizacao = dados.localizacao.trim();
+        if (typeof dados.localizacao !== 'string') throw erro(400, 'Localização inválida');
+        campos.local = await resolverLocal({ texto: dados.localizacao });
     }
 
     if (dados.sobre !== undefined) {
@@ -92,16 +86,29 @@ function atualizar(usuarioId, dados, arquivo) {
     }
 
     if (dados.nomeExibicao !== undefined) {
-        if (!textoPreenchido(dados.nomeExibicao, 2)) throw erro(400, 'Nome de exibição inválido');
+        // vazio é permitido: volta a mostrar o nome completo
+        if (typeof dados.nomeExibicao !== 'string' || (dados.nomeExibicao.trim() && !textoPreenchido(dados.nomeExibicao, 2))) {
+            throw erro(400, 'Nome de exibição inválido');
+        }
         campos.nomeExibicao = dados.nomeExibicao.trim();
     }
 
+    // Foto nova tem prioridade; "removerFoto" volta para o ícone padrão.
     if (arquivo) {
         campos.fotoPerfil = `/uploads/perfis/${arquivo.filename}`;
+    } else if (dados.removerFoto === true || dados.removerFoto === 'true') {
+        campos.fotoPerfil = '';
     }
 
     if (Object.keys(campos).length === 0) throw erro(400, 'Nenhum campo para atualizar');
-    return montarPerfil(usuarios.atualizar(usuarioId, campos));
+    const fotoAntiga = usuario.fotoPerfil;
+    const atualizado = await usuarios.atualizar(usuarioId, campos);
+
+    // a foto antiga não é mais usada: apaga o arquivo
+    if (campos.fotoPerfil !== undefined && fotoAntiga && fotoAntiga !== campos.fotoPerfil) {
+        apagarUpload(fotoAntiga, 'perfis');
+    }
+    return montarPerfil(atualizado);
 }
 
-module.exports = { obter, atualizar }
+module.exports = { obter, atualizar };

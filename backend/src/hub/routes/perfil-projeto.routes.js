@@ -10,7 +10,10 @@ const receberArquivos = upload.fields([
     { name: 'arquivo', maxCount: 1 }
 ]);
 
+// "/projetos/meus" precisa vir antes de "/projetos/:projetoId", senão "meus" vira um id.
+router.get('/projetos/meus', autenticar, controller.listarMeus);
 router.get('/projetos/:projetoId', autenticar, controller.obter);
 router.put('/projetos/:projetoId', autenticar, receberArquivos, controller.atualizar);
+router.delete('/projetos/:projetoId', autenticar, controller.remover);
 
 module.exports = router;

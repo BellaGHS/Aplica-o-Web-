@@ -1,49 +1,33 @@
-const app = require('./app');
-const neo4j = require('neo4j-driver');
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '.env') });
+// O .env precisa ser carregado ANTES de qualquer outro require,
+// senão módulos como o token.js leem process.env vazio.
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
-// Usa a porta do ambiente, ou a 3000 se não tiver nenhuma definida
+const app = require('./app');
+const { verificarConexao, fecharConexao } = require('./shared/database/conexao');
+
 const PORT = process.env.PORT || 3000;
 
-function ConnectToDB () { // função que conecta com o banco de dados
-    (async () => {
-        const URI = process.env.DB_URI;
-        const USER = process.env.DB_USER;
-        const PASSWORD = process.env.DB_PASSWORD;
-        let driver
+async function iniciar() {
+    try {
+        await verificarConexao();
+        console.log(`Conectado ao Neo4j (banco: ${process.env.DB_NAME || 'padrão'})`);
+    } catch (err) {
+        console.error('Não foi possível conectar ao Neo4j:', err.message);
+        process.exit(1);
+    }
 
-        try {
-            driver = neo4j.driver(URI, neo4j.auth.basic(USER, PASSWORD))
-            await driver.verifyConnectivity()
-            console.log('Connection established')
-        } catch(err) {
-            console.log(`Connection error\n${err}\nCause: ${err.cause}`)
-            await driver.close()
-            return
-        }
+    const servidor = app.listen(PORT, () => {
+        console.log(`Servidor rodando em http://localhost:${PORT}`);
+    });
 
-        // Use the driver to run queries
-
-        await driver.close()
-
-    })();
-
+    const encerrar = async () => {
+        servidor.close();
+        await fecharConexao();
+        process.exit(0);
+    };
+    process.on('SIGINT', encerrar);
+    process.on('SIGTERM', encerrar);
 }
 
-app.get('/oi', (req, res) => {
-  res.send('oi')
-})
-
-
-
-app.listen(PORT, () => {
-  try {
-      ConnectToDB()
-      console.log(`Servidor rodando em http://localhost:${PORT}`);
-  }
-catch (e) {
-      console.log("Erro: ", e);
-
-  }
-});
+iniciar();

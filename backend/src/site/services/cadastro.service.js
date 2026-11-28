@@ -40,17 +40,18 @@ async function cadastrar(dados = {}){
     const cnpj = String(dados.cnpj).replace(/[.\/-]/g, '').toUpperCase();
 
     // 3. CONFERIR REPETIDOS: 409 significa "conflito" (já existe)
-    if (usuarios.buscarPorEmail(email)) throw erro(409, 'E-mail já cadastrado');
-    if (usuarios.buscarPorCpf(cpf)) throw erro(409, 'CPF já cadastrado');
-    if (usuarios.buscarPorCnpj(cnpj)) throw erro(409, 'CNPJ já cadastrado');
-  
+    // O CNPJ pode repetir: ele é da instituição (nó Instituicao), e várias pessoas
+    // da mesma instituição podem ter conta. O repository liga o usuário à instituição existente.
+    if (await usuarios.buscarPorEmail(email)) throw erro(409, 'E-mail já cadastrado');
+    if (await usuarios.buscarPorCpf(cpf)) throw erro(409, 'CPF já cadastrado');
+
 
     // 4. HASH DA SENHA: nunca guardamos a senha de verdade.
   // O 10 é o "custo": quanto maior, mais lento (e mais seguro) de gerar.
   const senhaHash = await bcrypt.hash(dados.senha, 10);
 
   // 5. SALVAR: repare que guardamos "senhaHash" e NÃO "senha"
-  const salvo = usuarios.salvar({
+  const salvo = await usuarios.salvar({
     nome: dados.nome.trim(),
     cpf,
     telefone: dados.telefone.trim(),

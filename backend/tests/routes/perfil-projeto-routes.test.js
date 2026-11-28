@@ -7,6 +7,7 @@ const projetosRepository = require('../../src/shared/repositories/projetos.repos
 const { gerarToken } = require('../../src/shared/auth/token');
 
 let token;
+let tokenOutroUsuario;
 let projeto;
 
 const dadosUsuarioValidos = () => ({
@@ -39,7 +40,52 @@ beforeEach(() => {
 
     token = gerarToken(usuario.id);
 
-    projeto = projetosRepository.salvar(dadosProjetoValidos());
+    const outro = usuariosRepository.salvar({ ...dadosUsuarioValidos(), email: 'bia@email.com' });
+    tokenOutroUsuario = gerarToken(outro.id);
+
+    // o projeto pertence à Ana
+    projeto = projetosRepository.salvar({ ...dadosProjetoValidos(), usuarioId: usuario.id });
+});
+
+describe('GET /api/projetos/meus', () => {
+    test('lista só os projetos do usuário logado', async () => {
+        const res = await request(app)
+            .get('/api/projetos/meus')
+            .set('Authorization', `Bearer ${token}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.projetos).toHaveLength(1);
+        expect(res.body.projetos[0].id).toBe(projeto.id);
+    });
+
+    test('outro usuário não vê os projetos da Ana', async () => {
+        const res = await request(app)
+            .get('/api/projetos/meus')
+            .set('Authorization', `Bearer ${tokenOutroUsuario}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.projetos).toHaveLength(0);
+    });
+});
+
+describe('DELETE /api/projetos/:projetoId', () => {
+    test('o dono apaga o projeto', async () => {
+        const res = await request(app)
+            .delete(`/api/projetos/${projeto.id}`)
+            .set('Authorization', `Bearer ${token}`);
+
+        expect(res.status).toBe(200);
+        expect(projetosRepository.buscarPorId(projeto.id)).toBeUndefined();
+    });
+
+    test('outro usuário não pode apagar (403)', async () => {
+        const res = await request(app)
+            .delete(`/api/projetos/${projeto.id}`)
+            .set('Authorization', `Bearer ${tokenOutroUsuario}`);
+
+        expect(res.status).toBe(403);
+        expect(projetosRepository.buscarPorId(projeto.id)).toBeDefined();
+    });
 });
 
 describe('GET /api/projetos/:projetoId', () => {
@@ -99,6 +145,34 @@ describe('PUT /api/projetos/:projetoId', () => {
         expect(res.body.projeto.tipoPeca).toBe('Prótese');
         expect(res.body.projeto.dimensoes).toBe('20x30x10 cm');
         expect(res.body.projeto.materiais).toBe('PLA, PETG');
+    });
+
+    test('outro usuário não pode editar o projeto (403)', async () => {
+        const res = await request(app)
+            .put(`/api/projetos/${projeto.id}`)
+            .set('Authorization', `Bearer ${tokenOutroUsuario}`)
+            .send({ tituloProjeto: 'Projeto invadido' });
+
+        expect(res.status).toBe(403);
+    });
+
+    test('atualiza o status do projeto', async () => {
+        const res = await request(app)
+            .put(`/api/projetos/${projeto.id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ status: 'concluido' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.projeto.status).toBe('concluido');
+    });
+
+    test('retorna 400 com status inválido', async () => {
+        const res = await request(app)
+            .put(`/api/projetos/${projeto.id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ status: 'qualquer' });
+
+        expect(res.status).toBe(400);
     });
 
     test('não permite atualizar o projeto sem autenticação', async () => {

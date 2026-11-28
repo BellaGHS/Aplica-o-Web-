@@ -2,3 +2,5 @@
 *.DS_Store
 *node_modules
 *postman
+# arquivos enviados pelos usuários (fotos, projetos) não vão para o git
+uploads/

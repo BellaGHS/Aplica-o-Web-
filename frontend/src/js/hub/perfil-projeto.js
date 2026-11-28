@@ -1,69 +1,52 @@
-
+// Detalhes de um projeto: abre com ?id=<id do projeto>.
+// Qualquer usuário logado pode ver (quem tem máquina procura projetos para imprimir);
+// o botão "Editar projeto" aparece só para o dono.
 document.addEventListener('DOMContentLoaded', async () => {
-    const token = sessionStorage.getItem('token');
+    const id = new URLSearchParams(location.search).get('id');
+    const $ = (idElemento) => document.getElementById(idElemento);
+    const texto = (idElemento, valor) => { const el = $(idElemento); if (el) el.textContent = valor; };
 
-    if (!token) {
-        alert('Faça login para acessar seu perfil.');
+    if (!id) {
+        location.href = '/frontend/src/html/hub_digital/maquinas/inicio-hub/';
         return;
     }
 
     try {
-        const res = await fetch('/api/perfil', {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        });
+        const { projeto } = await Api.chamar('GET', `/projetos/${encodeURIComponent(id)}`);
+        document.title = `Amplia + | ${projeto.tituloProjeto}`;
 
-        const resposta = await res.json();
-
-        if (!res.ok) {
-            throw new Error(resposta.mensagem || 'Erro ao carregar perfil');
+        if (projeto.imagemProjeto) {
+            $('imagem-projeto').src = projeto.imagemProjeto;
+            $('imagem-projeto').hidden = false;
+            $('icone-projeto').hidden = true;
         }
 
-        const perfil = resposta.perfil;
+        texto('titulo-projeto', projeto.tituloProjeto);
+        texto('quantidade-pecas', projeto.quantidadePecas || '—');
+        texto('localizacao', projeto.localizacao || '—');
+        texto('prazo', projeto.semPrazo || !projeto.prazo
+            ? 'Sem prazo'
+            : new Date(`${projeto.prazo}T00:00`).toLocaleDateString('pt-BR'));
+        texto('tipo-peca', projeto.tipoPeca || '—');
+        texto('texto-dimensoes', projeto.dimensoes ? `${projeto.dimensoes} mm` : 'Não informadas');
+        texto('materiais', projeto.materiais || '—');
+        texto('descricao-projeto', projeto.descricao || 'Sem descrição.');
 
-        // Foto de perfil
-        const foto = document.getElementById('foto-perfil');
-        const icone = document.getElementById('icone-foto');
-
-        if (perfil.fotoPerfil && foto && icone) {
-            foto.src = perfil.fotoPerfil;
-            foto.hidden = false;
-            icone.hidden = true;
+        const link = $('link-arquivo');
+        if (projeto.arquivo) {
+            link.href = projeto.arquivo;
+        } else {
+            link.replaceWith(Object.assign(document.createElement('span'), { textContent: 'Nenhum arquivo anexado' }));
         }
 
-        // Informações pessoais
-        const nome = document.getElementById('nome');
-        const email = document.getElementById('email');
-        const telefone = document.getElementById('telefone');
-        const localizacao = document.getElementById('localizacao');
-        const sobre = document.getElementById('texto-sobre');
-
-        if (nome) nome.value = perfil.nome || '';
-        if (email) email.value = perfil.email || '';
-        if (telefone) telefone.value = perfil.telefone || '';
-        if (localizacao) localizacao.value = perfil.localizacao || '';
-        if (sobre) sobre.textContent = perfil.sobre || '';
-
-        // Banner do perfil
-        const titulo = document.querySelector('.banner-perfil h1');
-        const tipo = document.querySelector('.banner-perfil .tipo');
-        const subtitulo = document.querySelector('.banner-perfil p');
-
-        if (titulo) {
-            titulo.textContent = perfil.banner?.titulo || '';
+        const usuario = JSON.parse(sessionStorage.getItem('usuario') || '{}');
+        if (String(projeto.usuarioId) === String(usuario.id)) {
+            const editar = $('btn-editar-projeto');
+            editar.href = `../editar-projetos/?id=${encodeURIComponent(projeto.id)}`;
+            editar.hidden = false;
         }
-
-        if (tipo) {
-            tipo.textContent = perfil.banner?.etiqueta || '';
-        }
-
-        if (subtitulo) {
-            subtitulo.textContent = perfil.banner?.subtitulo || '';
-        }
-
-    } catch (erro) {
-        console.error('Erro ao carregar perfil:', erro);
-        alert(erro.message);
+    } catch (err) {
+        alert(err.message);
+        history.length > 1 ? history.back() : (location.href = '/frontend/src/html/hub_digital/maquinas/inicio-hub/');
     }
 });

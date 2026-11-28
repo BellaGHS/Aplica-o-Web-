@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const token = sessionStorage.getItem('token');
 
         if (!token) {
-            alert('Faça login para cadastrar um projeto.');
+            // sem login: o menu-recursos.js já manda para a página de login
             return;
         }
 
@@ -33,9 +33,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const dados = new FormData(form);
 
+        // Se marcou "outro", usa o texto digitado no lugar da palavra "outro"
+        const outroTipo = (dados.get('tipo_peca_outro') || '').trim();
         const tipoPeca = [...form.querySelectorAll(
             'input[name="tipo_peca"]:checked'
-        )].map(campo => campo.value);
+        )].map(campo => (campo.value === 'outro' && outroTipo ? outroTipo : campo.value));
 
         const materiais = [...form.querySelectorAll(
             'input[name="materiais"]:checked'
@@ -47,14 +49,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const semDimensoes = dados.get('sem_dimensoes') === '1';
 
-        const dimensoes = semDimensoes
+        // Só monta "C x L x A" se as três medidas foram preenchidas
+        const dimensoes = semDimensoes || !(comprimento && largura && altura)
             ? ''
             : [comprimento, largura, altura].join(' x ');
-
-        const localizacao = [
-            dados.get('cidade'),
-            dados.get('estado')
-        ].filter(Boolean).join(' - ');
 
         const envio = new FormData();
 
@@ -63,7 +61,9 @@ document.addEventListener('DOMContentLoaded', () => {
         envio.append('tipoPeca', tipoPeca.join(', '));
         envio.append('materiais', materiais.join(', '));
         envio.append('descricao', dados.get('descricao') || '');
-        envio.append('localizacao', localizacao);
+        // cidade e estado separados: o backend confere a cidade no banco do IBGE (distância)
+        envio.append('cidade', (dados.get('cidade') || '').trim());
+        envio.append('estado', (dados.get('estado') || '').trim());
         envio.append('dimensoes', dimensoes);
         envio.append('prazo', dados.get('prazo') || '');
         envio.append('semPrazo', String(dados.get('sem_prazo') === '1'));

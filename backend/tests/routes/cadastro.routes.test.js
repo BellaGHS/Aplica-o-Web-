@@ -81,10 +81,10 @@ describe('POST /api/cadastro', () => {
     expect(res.body.mensagem).toMatch(/CPF/);
   });
 
-  test('CNPJ repetido com outro e-mail retorna 409', async () => {
+  // O CNPJ é da instituição: duas pessoas da mesma instituição podem ter conta.
+  test('CNPJ repetido com outro e-mail e CPF é permitido (mesma instituição)', async () => {
     await request(app).post('/api/cadastro').send(dadosValidos());
     const res = await request(app).post('/api/cadastro').send({ ...dadosValidos(), email: 'outra@email.com', cpf: '11144477735' });
-    expect(res.status).toBe(409);
-    expect(res.body.mensagem).toMatch(/CNPJ/);
+    expect(res.status).toBe(201);
   });
 });

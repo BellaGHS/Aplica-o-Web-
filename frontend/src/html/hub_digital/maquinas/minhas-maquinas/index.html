@@ -17,7 +17,7 @@
 
 
 
-<body class="pagina-maquinas">
+<body class="pagina-maquinas" data-somente="maquina">
     <div class="layout">
 
 
@@ -25,16 +25,16 @@
             <img class="logo" src="/frontend/src/img/logo-amplia+.png" alt="Amplia +" />
 
             <nav>
-                <a href="../inicio-hub/"><i class="bi bi-house-door-fill"></i> Início</a>
-                <a href="../conexoes-maquina/"><i class="bi bi-globe2"></i> Conexões</a>
-                <a href="../minhas-maquinas/" id="menu-recursos"><i class="bi bi-printer-fill"></i>
+                <a href="/frontend/src/html/hub_digital/maquinas/inicio-hub/"><i class="bi bi-house-door-fill"></i> Início</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/conexoes-maquina/"><i class="bi bi-globe2"></i> Conexões</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/minhas-maquinas/" id="menu-recursos"><i class="bi bi-printer-fill"></i>
                     <span>Minhas máquinas</span>
                 </a>
-                <a href="../menssagens/"><i class="bi bi-chat-left-text-fill"></i> Mensagem</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/menssagens/"><i class="bi bi-chat-left-text-fill"></i> Mensagem</a>
             </nav>
 
             <div class="rodape-menu">
-                <a href="../configuracoes/"><i class="bi bi-gear-fill"></i> Configurações</a>
+                <a href="/frontend/src/html/hub_digital/maquinas/configuracoes/"><i class="bi bi-gear-fill"></i> Configurações</a>
                 <a href="../../../site/index.html"><i class="bi bi-box-arrow-left"></i> Sair</a>
             </div>
         </aside>
@@ -44,13 +44,13 @@
             <div class="topbar">
                 <div class="topbar-acoes">
                     <i class="bi bi-bell-fill" aria-label="Notificações"></i>
-                    <a href="../perfil-maquina/" aria-label="Meu perfil"><i class="bi bi-person-circle"></i></a>
+                    <a href="/frontend/src/html/hub_digital/maquinas/perfil-maquina/" aria-label="Meu perfil"><i class="bi bi-person-circle"></i></a>
                 </div>
             </div>
 
             <div class="topo-maquinas">
                 <h1>Minhas máquinas</h1>
-                <a href="../cadastrar-maquina/">
+                <a href="/frontend/src/html/hub_digital/maquinas/cadastrar-maquina/">
 
                     <button type="button" class="btn-adicionar">Adicionar +</button>
                 </a>
@@ -62,53 +62,14 @@
             <input type="radio" name="filtro" id="aba-indisponivel" class="filtro-maquinas">
 
             <div class="abas">
-                <label for="aba-todos">Todos <span>(2)</span></label>
-                <label for="aba-disponivel">Disponível <span>(1)</span></label>
-                <label for="aba-indisponivel">Indisponível <span>(1)</span></label>
+                <label for="aba-todos">Todos <span id="qtd-todos">(0)</span></label>
+                <label for="aba-disponivel">Disponível <span id="qtd-disponivel">(0)</span></label>
+                <label for="aba-indisponivel">Indisponível <span id="qtd-indisponivel">(0)</span></label>
             </div>
 
-            <section class="lista-maquinas">
-
-                <!-- maquinas disponiveis -->
-                <article class="card-maquina disponivel">
-                    <div class="foto-maquina"><!-- <img src="img/maquina.png" alt=""> --></div>
-
-                    <div class="info-maquina">
-                        <h3></h3>
-                        <p class="tipo-maquina"></p>
-                        <div class="meta">
-                            <span><i class="bi bi-geo-alt-fill"></i><span class="local"></span></span>
-                            <a href="../perfil-maquina/"><i class="bi bi-info-square-fill"></i>Informações</a>
-                        </div>
-                        <span class="selo">Disponível</span>
-                    </div>
-
-                    <div class="acoes-maquina">
-                        <button type="button" disabled title="Página ainda não disponível">Editar</button>
-                        <button type="button" class="abrir-modal">Desativar</button>
-                    </div>
-                </article>
-
-                <!-- maquinas indisponiveis -->
-                <article class="card-maquina indisponivel">
-                    <div class="foto-maquina"></div>
-
-                    <div class="info-maquina">
-                        <h3></h3>
-                        <p class="tipo-maquina"></p>
-                        <div class="meta">
-                            <span><i class="bi bi-geo-alt-fill"></i><span class="local"></span></span>
-                            <a href="../perfil-maquina/"><i class="bi bi-info-square-fill"></i>Informações</a>
-                        </div>
-                        <span class="selo indisponivel">Indisponível</span>
-                    </div>
-
-                    <div class="acoes-maquina">
-                        <button type="button" disabled title="Página ainda não disponível">Editar</button>
-                        <button type="button" class="abrir-modal">Desativar</button>
-                    </div>
-                </article>
-
+            <!-- os cards são criados pelo js/hub/minhas-maquinas.js com os dados da API -->
+            <section class="lista-maquinas" id="lista-maquinas" aria-live="polite">
+                <p>Carregando...</p>
             </section>
         </main>
     </div>
@@ -116,7 +77,7 @@
     <!-- Aqui é o pop-up de desativar a maquina, que ta vinculado ja com o botao desativar -->
     <div id="fundo-modal" class="fundo-modal">
         <section class="conteudo-modal" role="dialog" aria-modal="true">
-            <h2>Desativar maquina</h2>
+            <h2>Desativar máquina</h2>
             <p>Ao desativar este recurso, ele ficará indisponível para novas solicitações e não aparecerá nos resultados
                 de busca.</p>
             <p>Você poderá reativá-lo quando quiser.</p>
@@ -128,37 +89,11 @@
         </section>
     </div>
 
-    <!-- Aqui é o javascript do pop-up, pra linkar tudo e fazer ele abrir qnd clicar -->
-<script>
-    const fundo = document.getElementById("fundo-modal");
-
-    // Abre o pop-up
-    document.querySelectorAll(".abrir-modal").forEach(botao => {
-        botao.addEventListener("click", () => {
-            fundo.classList.add("aberto");
-        });
-    });
-
-    // Fecha ao clicar em cancelar
-    document.getElementById("cancelar").addEventListener("click", () => {
-        fundo.classList.remove("aberto");
-    });
-
-    // Fecha ao clicar em desativar
-    document.getElementById("confirmar").addEventListener("click", () => {
-        // Futuramente, aqui será feita a requisição ao back-end.
-        fundo.classList.remove("aberto");
-    });
-
-    // Fecha ao clicar fora da caixa
-    fundo.addEventListener("click", (e) => {
-        if (e.target === fundo) {
-            fundo.classList.remove("aberto");
-        }
-    });
-</script>
+    <script src="/frontend/src/js/hub/api.js"></script>
+    <script src="/frontend/src/js/hub/minhas-maquinas.js"></script>
 <script src="../../../.././js/vlibras/vlibras.js"></script>
 <script src="../../../../js/hub/inverter-cores.js"></script>
+    <script src="/frontend/src/js/hub/menu-recursos.js"></script>
 </body>
 
 </html>
