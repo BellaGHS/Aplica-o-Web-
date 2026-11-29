@@ -91,6 +91,86 @@ describe('GET /api/maquinas/minhas', () => {
     });
 });
 
+describe('GET /api/maquinas/minhas — abas e totais', () => {
+    const listar = (query = '', token = tokenMaquina) =>
+        request(app).get(`/api/maquinas/minhas${query}`).set('Authorization', `Bearer ${token}`);
+
+    beforeEach(async () => {
+        await enviar('post', '/api/maquinas', dadosMaquinaValidos());
+        await enviar('post', '/api/maquinas', { ...dadosMaquinaValidos(), nomeImpressora: 'Prusa' });
+        await enviar('post', '/api/maquinas', {
+            ...dadosMaquinaValidos(), nomeImpressora: 'Bambu', disponibilidade: 'indisponivel',
+        });
+    });
+
+    test('devolve os totais das abas', async () => {
+        const res = await listar();
+        expect(res.status).toBe(200);
+        expect(res.body.maquinas).toHaveLength(3);
+        expect(res.body.totais).toEqual({ todos: 3, disponiveis: 2, indisponiveis: 1 });
+    });
+
+    test('a máquina mais nova vem primeiro', async () => {
+        const res = await listar();
+        expect(res.body.maquinas[0].nomeImpressora).toBe('Bambu');
+    });
+
+    test('filtra só as disponíveis, mas os totais continuam de todas', async () => {
+        const res = await listar('?disponibilidade=disponivel');
+        expect(res.status).toBe(200);
+        expect(res.body.maquinas).toHaveLength(2);
+        expect(res.body.maquinas.every((m) => m.disponivel)).toBe(true);
+        expect(res.body.totais.todos).toBe(3);
+    });
+
+    test('filtra só as indisponíveis', async () => {
+        const res = await listar('?disponibilidade=indisponivel');
+        expect(res.body.maquinas.map((m) => m.nomeImpressora)).toEqual(['Bambu']);
+    });
+
+    test('"todos" devolve a lista inteira', async () => {
+        const res = await listar('?disponibilidade=todos');
+        expect(res.body.maquinas).toHaveLength(3);
+    });
+
+    test('filtro inválido retorna 400', async () => {
+        const res = await listar('?disponibilidade=talvez');
+        expect(res.status).toBe(400);
+    });
+
+    test('usuário sem máquinas recebe lista vazia e totais zerados', async () => {
+        const res = await listar('', tokenProjeto);
+        expect(res.body.maquinas).toEqual([]);
+        expect(res.body.totais).toEqual({ todos: 0, disponiveis: 0, indisponiveis: 0 });
+    });
+
+    test('desativar pelo PUT atualiza os totais', async () => {
+        const id = (await listar()).body.maquinas[1].id;
+        await request(app)
+            .put(`/api/maquinas/${id}`)
+            .set('Authorization', `Bearer ${tokenMaquina}`)
+            .send({ disponivel: false });
+
+        const res = await listar();
+        expect(res.body.totais).toEqual({ todos: 3, disponiveis: 1, indisponiveis: 2 });
+    });
+
+    test('reativar pelo PUT volta para disponível', async () => {
+        const id = (await listar('?disponibilidade=indisponivel')).body.maquinas[0].id;
+        const res = await request(app)
+            .put(`/api/maquinas/${id}`)
+            .set('Authorization', `Bearer ${tokenMaquina}`)
+            .send({ disponivel: true });
+        expect(res.status).toBe(200);
+        expect(res.body.maquina.disponivel).toBe(true);
+    });
+
+    test('exige login (401)', async () => {
+        const res = await request(app).get('/api/maquinas/minhas');
+        expect(res.status).toBe(401);
+    });
+});
+
 describe('PUT e DELETE /api/maquinas/:maquinaId', () => {
     let maquinaId;
     beforeEach(async () => {
@@ -125,5 +205,60 @@ describe('PUT e DELETE /api/maquinas/:maquinaId', () => {
         const res = await request(app).delete(`/api/maquinas/${maquinaId}`).set('Authorization', `Bearer ${tokenMaquina}`);
         expect(res.status).toBe(200);
         expect(maquinas.buscarPorId(maquinaId)).toBeUndefined();
+    });
+});
+
+describe('imagens da máquina no disco', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const pasta = path.join(__dirname, '../../../uploads/maquinas');
+    const arquivos = () => (fs.existsSync(pasta) ? fs.readdirSync(pasta) : []);
+    // PNG de 1x1 pixel
+    const png = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        'base64'
+    );
+    // o fs.unlink do apagarUpload não é esperado (await), então damos um instante para ele terminar
+    const esperar = () => new Promise((r) => setTimeout(r, 50));
+
+    test('cadastro com erro não deixa a imagem enviada no disco', async () => {
+        const antes = arquivos();
+        const res = await enviar('post', '/api/maquinas', { ...dadosMaquinaValidos(), nomeImpressora: '' })
+            .attach('imagem', png, 'foto.png');
+        await esperar();
+
+        expect(res.status).toBe(400);
+        expect(arquivos()).toEqual(antes);
+    });
+
+    test('remover a máquina apaga a imagem dela', async () => {
+        const criada = await enviar('post', '/api/maquinas', dadosMaquinaValidos()).attach('imagem', png, 'foto.png');
+        const nomeArquivo = path.basename(criada.body.maquina.imagemUrl);
+        expect(arquivos()).toContain(nomeArquivo);
+
+        await request(app)
+            .delete(`/api/maquinas/${criada.body.maquina.id}`)
+            .set('Authorization', `Bearer ${tokenMaquina}`);
+        await esperar();
+
+        expect(arquivos()).not.toContain(nomeArquivo);
+    });
+
+    test('trocar a imagem apaga a antiga', async () => {
+        const criada = await enviar('post', '/api/maquinas', dadosMaquinaValidos()).attach('imagem', png, 'a.png');
+        const antiga = path.basename(criada.body.maquina.imagemUrl);
+
+        const editada = await request(app)
+            .put(`/api/maquinas/${criada.body.maquina.id}`)
+            .set('Authorization', `Bearer ${tokenMaquina}`)
+            .attach('imagem', png, 'b.png');
+        await esperar();
+
+        const nova = path.basename(editada.body.maquina.imagemUrl);
+        expect(arquivos()).not.toContain(antiga);
+        expect(arquivos()).toContain(nova);
+
+        // limpa o que o teste criou
+        await request(app).delete(`/api/maquinas/${criada.body.maquina.id}`).set('Authorization', `Bearer ${tokenMaquina}`);
     });
 });
