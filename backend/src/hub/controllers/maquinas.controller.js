@@ -12,7 +12,11 @@ async function cadastrar(req, res) {
 
 async function listarMinhas(req, res) {
     try {
-        res.status(200).json({ maquinas: await service.listarMinhas(req.usuarioId) });
+        // GET /api/maquinas/minhas?disponibilidade=disponivel|indisponivel|todos (opcional)
+        const { maquinas, totais } = await service.listarMinhas(req.usuarioId, {
+            disponibilidade: req.query.disponibilidade,
+        });
+        res.status(200).json({ maquinas, totais });
     } catch (err) {
         responderErro(err, res);
     }
