@@ -2,8 +2,28 @@ const maquinasRepository = require('../../shared/repositories/maquinas.repositor
 const usuariosRepository = require('../../shared/repositories/usuarios.repository');
 const { erro, textoPreenchido } = require('../../shared/erros');
 const { resolverLocal } = require('../../shared/localizacao');
+const { apagarUpload } = require('../../shared/uploads');
 
-// FormData com vários checkboxes chega como array; com um só, como texto; aceitamos "PLA, PETG" também.
+const PASTA_IMAGENS = 'maquinas';
+const caminhoImagem = (arquivo) => `/uploads/${PASTA_IMAGENS}/${arquivo.filename}`;
+
+// se der erro, a imagem enviada fica sem dono: apagamos.
+async function descartarImagemSeFalhar(imagem, acao) {
+    try {
+        return await acao();
+    } catch (err) {
+        if (imagem) apagarUpload(caminhoImagem(imagem), PASTA_IMAGENS);
+        throw err;
+    }
+}
+
+// filtro de disponibilidade
+    if (valor === undefined || valor === '' || valor === 'todos') return undefined;
+    if (valor === 'disponivel') return true;
+    if (valor === 'indisponivel') return false;
+    throw erro(400, 'Filtro de disponibilidade inválido (use disponivel, indisponivel ou todos)');
+}
+
 function lerMateriais(valor) {
     const lista = (Array.isArray(valor) ? valor : String(valor ?? '').split(','))
         .map((m) => String(m).trim())
@@ -12,7 +32,6 @@ function lerMateriais(valor) {
     return [...new Set(lista)];
 }
 
-// Aceita disponivel=true/false ou disponibilidade=disponivel/indisponivel (nome usado no formulário).
 function lerDisponivel(dados) {
     if (dados.disponivel !== undefined) {
         if ([true, 'true'].includes(dados.disponivel)) return true;
@@ -49,7 +68,6 @@ function montarMaquina(m) {
     };
 }
 
-// Lê os campos enviados. "parcial" = edição (só valida o que veio).
 async function lerCampos(dados, { parcial }) {
     if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw erro(400, 'Dados inválidos');
     const campos = {};
@@ -83,18 +101,20 @@ async function buscarDoUsuario(usuarioId, maquinaId) {
 }
 
 async function cadastrar(usuarioId, dados, imagem) {
-    const usuario = await usuariosRepository.buscarPorId(usuarioId);
-    if (!usuario) throw erro(404, 'Usuário não encontrado');
-    if (usuario.fornece !== 'maquina') throw erro(403, 'Usuário não pode cadastrar máquinas');
+    return descartarImagemSeFalhar(imagem, async () => {
+        const usuario = await usuariosRepository.buscarPorId(usuarioId);
+        if (!usuario) throw erro(404, 'Usuário não encontrado');
+        if (usuario.fornece !== 'maquina') throw erro(403, 'Usuário não pode cadastrar máquinas');
 
-    const campos = await lerCampos(dados, { parcial: false });
-    const maquina = await maquinasRepository.salvar({
-        marca: '', modelo: '', descricao: '', materiais: [],
-        ...campos,
-        imagemUrl: imagem ? `/uploads/maquinas/${imagem.filename}` : '',
-        usuarioId,
+        const campos = await lerCampos(dados, { parcial: false });
+        const maquina = await maquinasRepository.salvar({
+            marca: '', modelo: '', descricao: '', materiais: [],
+            ...campos,
+            imagemUrl: imagem ? caminhoImagem(imagem) : '',
+            usuarioId,
+        });
+        return montarMaquina(maquina);
     });
-    return montarMaquina(maquina);
 }
 
 async function obter(maquinaId) {
@@ -103,21 +123,41 @@ async function obter(maquinaId) {
     return montarMaquina(maquina);
 }
 
-async function listarMinhas(usuarioId) {
-    return (await maquinasRepository.listarPorUsuario(usuarioId)).map(montarMaquina);
+// Página "Minhas máquinas": lista do usuário + totais das abas (Todos / Disponível / Indisponível).
+async function listarMinhas(usuarioId, { disponibilidade } = {}) {
+    const filtro = lerFiltroDisponibilidade(disponibilidade);
+    const todas = (await maquinasRepository.listarPorUsuario(usuarioId)).map(montarMaquina);
+    const disponiveis = todas.filter((m) => m.disponivel).length;
+
+    return {
+        maquinas: filtro === undefined ? todas : todas.filter((m) => m.disponivel === filtro),
+        totais: { todos: todas.length, disponiveis, indisponiveis: todas.length - disponiveis },
+    };
 }
 
 async function atualizar(usuarioId, maquinaId, dados, imagem) {
-    await buscarDoUsuario(usuarioId, maquinaId);
-    const campos = await lerCampos(dados || {}, { parcial: true });
-    if (imagem) campos.imagemUrl = `/uploads/maquinas/${imagem.filename}`;
-    if (Object.keys(campos).length === 0) throw erro(400, 'Nenhum campo para atualizar');
-    return montarMaquina(await maquinasRepository.atualizar(maquinaId, campos));
+    return descartarImagemSeFalhar(imagem, async () => {
+        const atual = await buscarDoUsuario(usuarioId, maquinaId);
+        const imagemAntiga = atual.imagemUrl; // guarda antes: o repositório pode alterar o objeto "atual"
+        const campos = await lerCampos(dados || {}, { parcial: true });
+        if (imagem) campos.imagemUrl = caminhoImagem(imagem);
+        if (Object.keys(campos).length === 0) throw erro(400, 'Nenhum campo para atualizar');
+
+        const atualizada = await maquinasRepository.atualizar(maquinaId, campos);
+        if (!atualizada) throw erro(404, 'Máquina não encontrada');
+
+        // trocou a foto: a antiga não é mais usada, apaga o arquivo
+        if (imagem && imagemAntiga && imagemAntiga !== campos.imagemUrl) {
+            apagarUpload(imagemAntiga, PASTA_IMAGENS);
+        }
+        return montarMaquina(atualizada);
+    });
 }
 
 async function remover(usuarioId, maquinaId) {
-    await buscarDoUsuario(usuarioId, maquinaId);
+    const maquina = await buscarDoUsuario(usuarioId, maquinaId);
     await maquinasRepository.remover(maquinaId);
+    if (maquina.imagemUrl) apagarUpload(maquina.imagemUrl, PASTA_IMAGENS);
 }
 
 module.exports = { cadastrar, obter, listarMinhas, atualizar, remover, montarMaquina };
