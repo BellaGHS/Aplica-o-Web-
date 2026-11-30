@@ -18,6 +18,7 @@ async function descartarImagemSeFalhar(imagem, acao) {
 }
 
 // filtro de disponibilidade
+function lerFiltroDisponibilidade(valor) {
     if (valor === undefined || valor === '' || valor === 'todos') return undefined;
     if (valor === 'disponivel') return true;
     if (valor === 'indisponivel') return false;
