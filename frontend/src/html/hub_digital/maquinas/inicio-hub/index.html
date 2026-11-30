@@ -90,6 +90,33 @@
         </main>
     </div>
 
+    <!-- pop-up de solicitação de conexão ("Solicitar" / "Oferecer impressão") -->
+    <div id="fundo-conexao" class="fundo-modal">
+        <section class="conteudo-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-conexao">
+            <h2 id="titulo-conexao"></h2>
+            <p id="texto-conexao"></p>
+
+            <p class="aviso-localizacao" id="sem-itens" hidden>
+                Você ainda não tem nenhum item disponível para usar.
+                <a href="#">Cadastre um agora</a>.
+            </p>
+
+            <div id="campos-conexao">
+                <label for="meu-item" id="rotulo-meu-item" class="form-label"></label>
+                <select id="meu-item" class="form-select mb-3"></select>
+
+                <label for="mensagem-conexao" class="form-label">Mensagem (opcional)</label>
+                <textarea id="mensagem-conexao" class="form-control" rows="3" maxlength="500"
+                    placeholder="Conte o que você precisa ou o que pode oferecer"></textarea>
+            </div>
+
+            <div class="modal-acoes">
+                <button type="button" id="cancelar-conexao" class="secundario">Cancelar</button>
+                <button type="button" id="enviar-conexao">Enviar</button>
+            </div>
+        </section>
+    </div>
+
     <script src="/frontend/src/js/hub/api.js"></script>
     <script src="/frontend/src/js/hub/menu-recursos.js"></script>
     <script src="/frontend/src/js/hub/inicio-hub.js"></script>

@@ -29,7 +29,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="card-meta">${detalhes}</p>
                     <p class="card-meta">Publicado por <strong>${escapar(p.dono?.nome || '—')}</strong></p>
                 </div>
-                <a class="btn-detalhes" href="/frontend/src/html/hub_digital/projeto/perfil-projeto/?id=${encodeURIComponent(p.id)}">Detalhes</a>
+                <div class="card-botoes">
+                    <a class="btn-detalhes" href="/frontend/src/html/hub_digital/projeto/perfil-projeto/?id=${encodeURIComponent(p.id)}">Detalhes</a>
+                    <button type="button" class="btn-detalhes" data-conectar="projeto" data-id="${escapar(p.id)}" data-nome="${escapar(p.tituloProjeto)}">Oferecer impressão</button>
+                </div>
             </article>`;
     }
 
@@ -50,7 +53,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="card-descricao" hidden>${escapar(m.descricao)}</p>
                     <p class="card-meta">Fornecida por <strong>${escapar(m.dono?.nome || '—')}</strong></p>
                 </div>
-                <button type="button" class="btn-detalhes">Detalhes</button>
+                <div class="card-botoes">
+                    <button type="button" class="btn-detalhes" data-ver-descricao>Detalhes</button>
+                    <button type="button" class="btn-detalhes" data-conectar="maquina" data-id="${escapar(m.id)}" data-nome="${escapar(m.nomeImpressora)}">Solicitar</button>
+                </div>
             </article>`;
     }
 
@@ -92,13 +98,97 @@ document.addEventListener('DOMContentLoaded', () => {
         botaoFiltros.setAttribute('aria-expanded', String(!painelFiltros.hidden));
     });
 
-    // "Detalhes" mostra/esconde a descrição completa
+    // "Solicitar"/"Oferecer impressão" abre o pop-up; "Detalhes" da máquina mostra a descrição
+    // (o "Detalhes" do projeto é um link para a página do projeto)
     lista.addEventListener('click', (e) => {
-        const botao = e.target.closest('button.btn-detalhes'); // projetos usam link, máquinas usam botão
+        const conectar = e.target.closest('[data-conectar]');
+        if (conectar) {
+            abrirSolicitacao(conectar.dataset.conectar, conectar.dataset.id, conectar.dataset.nome);
+            return;
+        }
+        const botao = e.target.closest('[data-ver-descricao]');
         if (!botao) return;
         const descricao = botao.closest('.card-projeto').querySelector('.card-descricao');
         descricao.hidden = !descricao.hidden;
         botao.textContent = descricao.hidden ? 'Detalhes' : 'Fechar';
+    });
+
+    // ---------- pop-up de solicitação de conexão ----------
+    // alvo = 'maquina' (quem tem projeto pede uma máquina) ou 'projeto' (quem tem máquina oferece impressão)
+    const fundo = document.getElementById('fundo-conexao');
+    const selecao = document.getElementById('meu-item');
+    const campoMensagem = document.getElementById('mensagem-conexao');
+    const avisoSemItens = document.getElementById('sem-itens');
+    const camposConexao = document.getElementById('campos-conexao');
+    const botaoEnviar = document.getElementById('enviar-conexao');
+    let alvoAtual = null;
+
+    async function abrirSolicitacao(alvo, id, nome) {
+        alvoAtual = { alvo, id };
+        const pedeMaquina = alvo === 'maquina';
+        document.getElementById('titulo-conexao').textContent = pedeMaquina ? 'Solicitar máquina' : 'Oferecer impressão';
+        document.getElementById('texto-conexao').textContent = pedeMaquina
+            ? `Escolha qual dos seus projetos você quer imprimir na "${nome}".`
+            : `Escolha qual das suas máquinas você oferece para o projeto "${nome}".`;
+        document.getElementById('rotulo-meu-item').textContent = pedeMaquina ? 'Meu projeto' : 'Minha máquina';
+        campoMensagem.value = '';
+        selecao.innerHTML = '<option>Carregando...</option>';
+        avisoSemItens.hidden = true;
+        camposConexao.hidden = false;
+        botaoEnviar.hidden = false;
+        fundo.classList.add('aberto');
+
+        try {
+            // só projetos em andamento / máquinas disponíveis podem ser usados
+            const itens = pedeMaquina
+                ? (await Api.chamar('GET', '/projetos/meus')).projetos
+                    .filter((p) => p.status === 'em_andamento')
+                    .map((p) => ({ id: p.id, nome: p.tituloProjeto }))
+                : (await Api.chamar('GET', '/maquinas/minhas')).maquinas
+                    .filter((m) => m.disponivel)
+                    .map((m) => ({ id: m.id, nome: m.nomeImpressora }));
+
+            selecao.innerHTML = itens
+                .map((i) => `<option value="${escapar(i.id)}">${escapar(i.nome)}</option>`).join('');
+
+            const semItens = itens.length === 0;
+            avisoSemItens.hidden = !semItens;
+            avisoSemItens.querySelector('a').href = pedeMaquina
+                ? '/frontend/src/html/hub_digital/projeto/cadastrar-projeto/'
+                : '/frontend/src/html/hub_digital/maquinas/cadastrar-maquina/';
+            camposConexao.hidden = semItens;
+            botaoEnviar.hidden = semItens;
+        } catch (err) {
+            fecharSolicitacao();
+            alert(err.message);
+        }
+    }
+
+    function fecharSolicitacao() {
+        fundo.classList.remove('aberto');
+        alvoAtual = null;
+    }
+
+    document.getElementById('cancelar-conexao').addEventListener('click', fecharSolicitacao);
+    fundo.addEventListener('click', (e) => { if (e.target === fundo) fecharSolicitacao(); });
+
+    botaoEnviar.addEventListener('click', async () => {
+        if (!alvoAtual || !selecao.value) return;
+        const corpo = alvoAtual.alvo === 'maquina'
+            ? { maquinaId: alvoAtual.id, projetoId: selecao.value }
+            : { maquinaId: selecao.value, projetoId: alvoAtual.id };
+        corpo.mensagem = campoMensagem.value.trim();
+
+        botaoEnviar.disabled = true;
+        try {
+            await Api.chamar('POST', '/conexoes', corpo);
+            fecharSolicitacao();
+            alert('Solicitação enviada! Acompanhe a resposta na página Conexões.');
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            botaoEnviar.disabled = false;
+        }
     });
 
     carregar();

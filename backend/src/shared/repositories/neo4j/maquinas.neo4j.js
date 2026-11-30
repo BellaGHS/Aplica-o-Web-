@@ -74,7 +74,13 @@ async function atualizar(id, campos) {
 }
 
 async function remover(id) {
-    const linhas = await executar('MATCH (m:Maquina {id: $id}) DETACH DELETE m RETURN true AS ok', { id: String(id) });
+    const linhas = await executar(`MATCH (m:Maquina {id: $id})
+         // as conexões ligadas a este item deixam de fazer sentido: apaga junto
+         OPTIONAL MATCH (c:Conexao)-[:MAQUINA]->(m)
+         WITH m, collect(c) AS conexoes
+         FOREACH (x IN conexoes | DETACH DELETE x)
+         DETACH DELETE m
+         RETURN true AS ok`, { id: String(id) });
     return linhas.length > 0;
 }
 

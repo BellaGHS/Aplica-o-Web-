@@ -18,6 +18,7 @@ const projetoRoutes = require('./hub/routes/perfil-projeto.routes');
 const cadastrarProjetoRoutes = require('./hub/routes/cadastrar-projeto.routes');
 const maquinasRoutes = require('./hub/routes/maquinas.routes');
 const inicioHubRoutes = require('./hub/routes/inicio-hub.routes');
+const conexoesRoutes = require('./hub/routes/conexoes.routes');
 
 app.use('/api', cadastroRoutes);
 app.use('/api', loginRoutes);
@@ -26,6 +27,7 @@ app.use('/api', projetoRoutes);
 app.use('/api', cadastrarProjetoRoutes);
 app.use('/api', maquinasRoutes);
 app.use('/api', inicioHubRoutes);
+app.use('/api', conexoesRoutes);
 
 const pastaUploads = path.join(__dirname, '../../uploads');
 app.use('/uploads', express.static(pastaUploads));

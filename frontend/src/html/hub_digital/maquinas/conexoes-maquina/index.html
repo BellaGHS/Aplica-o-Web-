@@ -46,25 +46,51 @@
 
             <div class="topo-maquinas">
                 <h1>Conexões</h1>
-                <a data-link="cadastrar-item" href="/frontend/src/html/hub_digital/maquinas/cadastrar-maquina/" class="btn-adicionar">Adicionar +</a>
             </div>
-            <h4 class="subtitulo">Acompanhe as suas solicitações, conversas e conexões ativas.</h4>
+            <h4 class="subtitulo">Acompanhe suas solicitações, conversas e conexões ativas.</h4>
 
-            <!-- abas de disponibilidade -->
+            <!-- abas (sem JavaScript: os radios escondidos trocam qual painel aparece) -->
             <input type="radio" name="filtro" id="aba-todos" class="filtro-maquinas" checked>
-            <input type="radio" name="filtro" id="aba-disponivel" class="filtro-maquinas">
-            <input type="radio" name="filtro" id="aba-indisponivel" class="filtro-maquinas">
+            <input type="radio" name="filtro" id="aba-recebidas" class="filtro-maquinas">
+            <input type="radio" name="filtro" id="aba-ativas" class="filtro-maquinas">
 
             <div class="abas">
-                <label for="aba-todos">Todos <span>(2)</span></label>
-                <label for="aba-disponivel">Solicitações recebidas <span>(1)</span></label>
-                <label for="aba-indisponivel">Conexões ativas <span>(1)</span></label>
+                <label for="aba-todos">Todos <span id="qtd-todos">(0)</span></label>
+                <label for="aba-recebidas">Solicitações recebidas <span id="qtd-recebidas">(0)</span></label>
+                <label for="aba-ativas">Conexões ativas <span id="qtd-ativas">(0)</span></label>
             </div>
-            <h5>Solicitações recebidas</h5>
 
-            
+            <!-- os cards são criados pelo js/hub/conexoes.js com os dados da API -->
+            <section class="painel-conexoes" data-grupo="recebidas">
+                <h2>Solicitações recebidas</h2>
+                <div class="lista-conexoes" id="lista-recebidas"><p class="vazio">Carregando...</p></div>
+            </section>
+
+            <section class="painel-conexoes" data-grupo="ativas">
+                <h2>Conexão ativa</h2>
+                <div class="lista-conexoes" id="lista-ativas"></div>
+            </section>
+
+            <section class="painel-conexoes" data-grupo="enviadas">
+                <h2>Solicitações enviadas</h2>
+                <div class="lista-conexoes" id="lista-enviadas"></div>
+            </section>
         </main>
     </div>
+
+    <!-- pop-up "Informações" -->
+    <div id="fundo-modal" class="fundo-modal">
+        <section class="conteudo-modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+            <h2 id="modal-titulo"></h2>
+            <div id="modal-corpo"></div>
+            <div class="modal-acoes">
+                <button type="button" id="fechar-modal">Fechar</button>
+            </div>
+        </section>
+    </div>
+
+    <script src="/frontend/src/js/hub/api.js"></script>
+    <script src="/frontend/src/js/hub/conexoes.js"></script>
     <script src="../../../../../src/js/vlibras/vlibras.js"></script>
     <script src="../../../../js/hub/inverter-cores.js"></script>
     <script src="/frontend/src/js/hub/menu-recursos.js"></script>
